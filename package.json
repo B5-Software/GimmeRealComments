@@ -1,0 +1,20 @@
+{
+  "name": "gimme-real-comments",
+  "version": "1.0.0",
+  "description": "一个收集真实评价的系统 - 让别人对自己发表真实看法",
+  "author": "B5-Software",
+  "license": "B5-Software Free and Open Knowledge Public License Version 1.0-Permissive",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "change-password": "node server.js --change-password"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "csv-parser": "^3.0.0",
+    "csv-writer": "^1.6.0",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3"
+  }
+}

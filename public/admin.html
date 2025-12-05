@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💕 管理后台 - Gimme Real Comments</title>
+    <link rel="stylesheet" href="/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --pink-50: #fdf2f8; --pink-100: #fce7f3; --pink-200: #fbcfe8;
+            --pink-300: #f9a8d4; --pink-400: #f472b6; --pink-500: #ec4899; --pink-600: #db2777;
+            --purple-100: #f3e8ff; --purple-400: #c084fc;
+            --card: #ffffff; --text: #581c47; --text-light: #9d7a8f;
+            --shadow: rgba(236, 72, 153, 0.1); --shadow-hover: rgba(236, 72, 153, 0.2);
+            --success: #10b981; --error: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--pink-50) 0%, var(--purple-100) 50%, var(--pink-100) 100%);
+            min-height: 100vh; color: var(--text);
+        }
+        .container { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
+        /* 登录页 */
+        .login-card {
+            max-width: 400px; margin: 100px auto; background: var(--card); padding: 50px;
+            border-radius: 30px; box-shadow: 0 20px 60px var(--shadow);
+            border: 2px solid var(--pink-200); text-align: center;
+            animation: slideUp 0.6s ease-out;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .login-card h1 { font-size: 2em; margin-bottom: 10px; color: var(--pink-600); }
+        .login-card p { color: var(--text-light); margin-bottom: 30px; }
+        .login-card input {
+            width: 100%; padding: 15px 20px; border: 2px solid var(--pink-200);
+            border-radius: 15px; font-size: 1em; margin-bottom: 15px; transition: all 0.3s;
+        }
+        .login-card input:focus { outline: none; border-color: var(--pink-400); box-shadow: 0 0 20px var(--shadow-hover); }
+        .login-btn {
+            width: 100%; padding: 15px; background: linear-gradient(135deg, var(--pink-400) 0%, var(--purple-400) 100%);
+            color: white; border: none; border-radius: 15px; font-size: 1.1em; font-weight: bold;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px var(--shadow-hover); }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .login-error {
+            color: var(--error); margin-top: 15px; padding: 10px;
+            background: #fee2e2; border-radius: 10px; display: none;
+            animation: shake 0.5s ease-in-out;
+        }
+        .login-error.show { display: block; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .rate-limit-warning {
+            color: #b45309; margin-top: 15px; padding: 10px;
+            background: #fef3c7; border-radius: 10px; display: none;
+        }
+        .rate-limit-warning.show { display: block; }
+        /* 后台 */
+        .admin-panel { display: none; animation: fadeIn 0.5s ease-out; }
+        .admin-panel.show { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .admin-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px; flex-wrap: wrap; gap: 15px;
+        }
+        .admin-header h1 { color: var(--pink-600); }
+        .header-btns { display: flex; gap: 10px; }
+        .header-btn {
+            padding: 10px 20px; border-radius: 10px; text-decoration: none;
+            font-weight: 500; transition: all 0.3s; border: none; cursor: pointer; font-size: 0.95em;
+        }
+        .btn-home { background: var(--pink-100); color: var(--pink-600); }
+        .btn-home:hover { background: var(--pink-200); }
+        .btn-logout { background: #fee2e2; color: var(--error); }
+        .btn-logout:hover { background: #fecaca; }
+        /* 标签页 */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 12px 25px; background: var(--card); border: 2px solid var(--pink-200);
+            border-radius: 15px; cursor: pointer; font-weight: 600; transition: all 0.3s;
+            color: var(--text-light);
+        }
+        .tab-btn:hover { border-color: var(--pink-400); color: var(--pink-500); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--pink-400) 0%, var(--purple-400) 100%);
+            color: white; border-color: transparent;
+        }
+        .tab-content { display: none; }
+        .tab-content.show { display: block; animation: slideUp 0.4s ease-out; }
+        /* 卡片样式 */
+        .card {
+            background: var(--card); border-radius: 20px; padding: 25px;
+            box-shadow: 0 10px 30px var(--shadow); margin-bottom: 20px;
+            border: 2px solid var(--pink-100); transition: all 0.3s;
+        }
+        .card:hover { border-color: var(--pink-300); transform: translateY(-3px); }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 15px; flex-wrap: wrap; gap: 10px;
+        }
+        .card-meta { font-size: 0.85em; color: var(--text-light); }
+        .card-meta i { margin-right: 5px; }
+        .card-content { line-height: 1.7; margin-bottom: 15px; }
+        .card-ratings { display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.9em; }
+        .card-ratings span { display: flex; align-items: center; gap: 5px; }
+        .card-ratings i { color: var(--pink-400); }
+        /* 按钮 */
+        .btn-delete {
+            padding: 8px 15px; background: #fee2e2; color: var(--error);
+            border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s;
+        }
+        .btn-delete:hover { background: #fecaca; transform: scale(1.05); }
+        .btn-save {
+            padding: 10px 25px; background: linear-gradient(135deg, var(--pink-400) 0%, var(--purple-400) 100%);
+            color: white; border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s; font-weight: 500;
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 5px 20px var(--shadow-hover); }
+        .btn-add {
+            padding: 12px 25px; background: var(--success); color: white;
+            border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s;
+            font-weight: 500; margin-bottom: 20px;
+        }
+        .btn-add:hover { transform: translateY(-2px); opacity: 0.9; }
+        /* 输入框 */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 12px 15px; border: 2px solid var(--pink-200);
+            border-radius: 10px; font-size: 1em; transition: all 0.3s; font-family: inherit;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--pink-400); box-shadow: 0 0 15px var(--shadow-hover);
+        }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .form-row { display: flex; gap: 15px; flex-wrap: wrap; }
+        .form-row .form-group { flex: 1; min-width: 200px; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; }
+        .checkbox-group input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--pink-500); }
+        /* 评分统计 */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .stat-card {
+            background: var(--card); border-radius: 20px; padding: 25px; text-align: center;
+            box-shadow: 0 10px 30px var(--shadow); border: 2px solid var(--pink-100);
+            transition: all 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--pink-300); }
+        .stat-card .icon { font-size: 2em; color: var(--pink-500); margin-bottom: 10px; }
+        .stat-card .label { color: var(--text-light); margin-bottom: 5px; }
+        .stat-card .value { font-size: 2em; font-weight: bold; color: var(--pink-600); }
+        /* 空状态 */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-light);
+        }
+        .empty-state i { font-size: 4em; margin-bottom: 20px; color: var(--pink-200); }
+        /* Toast 提示 */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+            padding: 15px 30px; border-radius: 15px; color: white; font-weight: 500;
+            z-index: 1000; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--error); }
+        /* 加载 */
+        .loading { text-align: center; padding: 40px; }
+        .loading i { font-size: 2em; color: var(--pink-400); animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 登录 -->
+        <div class="login-card" id="loginCard">
+            <h1><i class="fas fa-lock"></i></h1>
+            <p>请输入管理员密码</p>
+            <form id="loginForm">
+                <input type="password" id="password" placeholder="密码" required autocomplete="current-password">
+                <button type="submit" class="login-btn" id="loginBtn">登录</button>
+            </form>
+            <div class="login-error" id="loginError"></div>
+            <div class="rate-limit-warning" id="rateLimitWarning">
+                <i class="fas fa-exclamation-triangle"></i> 登录尝试次数过多，请稍后再试
+            </div>
+        </div>
+
+        <!-- 后台 -->
+        <div class="admin-panel" id="adminPanel">
+            <div class="admin-header">
+                <h1><i class="fas fa-cog"></i> 管理后台</h1>
+                <div class="header-btns">
+                    <a href="/" class="header-btn btn-home"><i class="fas fa-home"></i> 首页</a>
+                    <button class="header-btn btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> 退出</button>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="comments"><i class="fas fa-comments"></i> 评论</button>
+                <button class="tab-btn" data-tab="examples"><i class="fas fa-quote-right"></i> 示例</button>
+                <button class="tab-btn" data-tab="profile"><i class="fas fa-user"></i> 资料</button>
+                <button class="tab-btn" data-tab="ratings"><i class="fas fa-star"></i> 统计</button>
+            </div>
+
+            <!-- 评论 -->
+            <div class="tab-content show" id="tab-comments">
+                <div id="commentsList"><div class="loading"><i class="fas fa-spinner"></i></div></div>
+            </div>
+
+            <!-- 示例 -->
+            <div class="tab-content" id="tab-examples">
+                <button class="btn-add" id="addExampleBtn"><i class="fas fa-plus"></i> 添加示例</button>
+                <div id="examplesList"><div class="loading"><i class="fas fa-spinner"></i></div></div>
+            </div>
+
+            <!-- 资料 -->
+            <div class="tab-content" id="tab-profile">
+                <div id="profileForm"><div class="loading"><i class="fas fa-spinner"></i></div></div>
+            </div>
+
+            <!-- 统计 -->
+            <div class="tab-content" id="tab-ratings">
+                <div id="ratingsStats"><div class="loading"><i class="fas fa-spinner"></i></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const loginCard = document.getElementById('loginCard');
+        const adminPanel = document.getElementById('adminPanel');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
+        const rateLimitWarning = document.getElementById('rateLimitWarning');
+        const toast = document.getElementById('toast');
+
+        // 登录限制
+        const MAX_ATTEMPTS = 5;
+        const LOCKOUT_TIME = 15 * 60 * 1000;
+        
+        function getLoginAttempts() {
+            const data = localStorage.getItem('loginAttempts');
+            if (!data) return { count: 0, lockUntil: 0 };
+            return JSON.parse(data);
+        }
+        
+        function setLoginAttempts(count, lockUntil = 0) {
+            localStorage.setItem('loginAttempts', JSON.stringify({ count, lockUntil }));
+        }
+        
+        function checkRateLimit() {
+            const { count, lockUntil } = getLoginAttempts();
+            if (lockUntil > Date.now()) {
+                const mins = Math.ceil((lockUntil - Date.now()) / 60000);
+                rateLimitWarning.innerHTML = `<i class="fas fa-exclamation-triangle"></i> 请等待 ${mins} 分钟后再试`;
+                rateLimitWarning.classList.add('show');
+                document.getElementById('loginBtn').disabled = true;
+                return false;
+            }
+            if (lockUntil && lockUntil < Date.now()) setLoginAttempts(0, 0);
+            rateLimitWarning.classList.remove('show');
+            document.getElementById('loginBtn').disabled = false;
+            return true;
+        }
+
+        // 检查登录状态
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/admin/check');
+                const data = await res.json();
+                if (data.isAdmin) {
+                    loginCard.style.display = 'none';
+                    adminPanel.classList.add('show');
+                    loadComments();
+                } else {
+                    checkRateLimit();
+                }
+            } catch (e) {}
+        }
+        checkAuth();
+
+        // 登录
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!checkRateLimit()) return;
+            
+            const password = document.getElementById('password').value;
+            loginError.classList.remove('show');
+            
+            try {
+                const res = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+                
+                if (res.ok) {
+                    setLoginAttempts(0, 0);
+                    loginCard.style.display = 'none';
+                    adminPanel.classList.add('show');
+                    loadComments();
+                    showToast('登录成功！', 'success');
+                } else {
+                    const { count } = getLoginAttempts();
+                    const newCount = count + 1;
+                    if (newCount >= MAX_ATTEMPTS) {
+                        setLoginAttempts(newCount, Date.now() + LOCKOUT_TIME);
+                        checkRateLimit();
+                    } else {
+                        setLoginAttempts(newCount);
+                        loginError.textContent = `密码错误 (${newCount}/${MAX_ATTEMPTS})`;
+                        loginError.classList.add('show');
+                    }
+                }
+            } catch (e) {
+                loginError.textContent = '网络错误';
+                loginError.classList.add('show');
+            }
+        });
+
+        // 退出
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/admin/logout', { method: 'POST' });
+            location.reload();
+        });
+
+        // 标签切换
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('show'));
+                btn.classList.add('active');
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('show');
+                
+                if (btn.dataset.tab === 'comments') loadComments();
+                else if (btn.dataset.tab === 'examples') loadExamples();
+                else if (btn.dataset.tab === 'profile') loadProfile();
+                else if (btn.dataset.tab === 'ratings') loadRatings();
+            });
+        });
+
+        // Toast
+        function showToast(msg, type = 'success') {
+            toast.textContent = msg;
+            toast.className = 'toast ' + type;
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // 加载评论
+        async function loadComments() {
+            try {
+                const res = await fetch('/api/admin/comments');
+                const comments = await res.json();
+                if (comments.length === 0) {
+                    document.getElementById('commentsList').innerHTML = `
+                        <div class="empty-state"><i class="fas fa-inbox"></i><p>还没有评论～</p></div>`;
+                    return;
+                }
+                document.getElementById('commentsList').innerHTML = comments.map(c => {
+                    // 转换为东八区时间显示
+                    let timeStr = c.created_at;
+                    try {
+                        const date = new Date(c.created_at.replace(' ', 'T') + 'Z');
+                        timeStr = date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+                    } catch(e) {}
+                    return `
+                    <div class="card" id="comment-${c.id}">
+                        <div class="card-header">
+                            <div class="card-meta">
+                                <div><i class="fas fa-clock"></i> ${timeStr}</div>
+                                <div><i class="fas fa-globe"></i> ${c.ip}</div>
+                            </div>
+                            <button class="btn-delete" onclick="deleteComment('${c.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <div class="card-content">${c.content}</div>
+                        <div class="card-ratings">
+                            <span><i class="fas fa-briefcase"></i> ${c.rating_professional}</span>
+                            <span><i class="fas fa-comment-dots"></i> ${c.rating_communication}</span>
+                            <span><i class="fas fa-shield-halved"></i> ${c.rating_reliability}</span>
+                            <span><i class="fas fa-lightbulb"></i> ${c.rating_creativity}</span>
+                            <span><i class="fas fa-heart"></i> ${c.rating_overall}</span>
+                        </div>
+                        <div class="card-meta" style="margin-top:10px;font-size:0.8em;word-break:break-all">
+                            <i class="fas fa-desktop"></i> ${c.user_agent.substring(0, 80)}...
+                        </div>
+                    </div>
+                `}).join('');
+            } catch (e) {
+                document.getElementById('commentsList').innerHTML = '<p>加载失败</p>';
+            }
+        }
+
+        // 删除评论
+        window.deleteComment = async (id) => {
+            if (!confirm('确定删除这条评论吗？')) return;
+            try {
+                await fetch('/api/admin/comments/' + id, { method: 'DELETE' });
+                document.getElementById('comment-' + id).style.animation = 'slideOut 0.3s ease-out forwards';
+                setTimeout(() => document.getElementById('comment-' + id)?.remove(), 300);
+                showToast('删除成功！');
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        };
+
+        // 加载示例
+        async function loadExamples() {
+            try {
+                const res = await fetch('/api/admin/examples');
+                const examples = await res.json();
+                if (examples.length === 0) {
+                    document.getElementById('examplesList').innerHTML = `
+                        <div class="empty-state"><i class="fas fa-quote-right"></i><p>还没有示例～</p></div>`;
+                    return;
+                }
+                document.getElementById('examplesList').innerHTML = examples.map(e => `
+                    <div class="card" id="example-${e.id}">
+                        <form onsubmit="saveExample(event, '${e.id}')">
+                            <div class="form-group">
+                                <label>内容</label>
+                                <textarea name="content" required>${e.content}</textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>作者</label>
+                                    <input type="text" name="author" value="${e.author}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>职位</label>
+                                    <input type="text" name="position" value="${e.position}">
+                                </div>
+                            </div>
+                            <div class="checkbox-group" style="margin-bottom:15px">
+                                <input type="checkbox" name="is_featured" id="featured-${e.id}" ${e.is_featured === 'true' ? 'checked' : ''}>
+                                <label for="featured-${e.id}">首页展示</label>
+                            </div>
+                            <div style="display:flex;gap:10px">
+                                <button type="submit" class="btn-save"><i class="fas fa-save"></i> 保存</button>
+                                <button type="button" class="btn-delete" onclick="deleteExample('${e.id}')"><i class="fas fa-trash"></i> 删除</button>
+                            </div>
+                        </form>
+                    </div>
+                `).join('');
+            } catch (e) {
+                document.getElementById('examplesList').innerHTML = '<p>加载失败</p>';
+            }
+        }
+
+        // 保存示例
+        window.saveExample = async (e, id) => {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                content: form.content.value,
+                author: form.author.value,
+                position: form.position.value,
+                is_featured: form.is_featured.checked ? 'true' : 'false'
+            };
+            try {
+                await fetch('/api/admin/examples/' + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                showToast('保存成功！');
+            } catch (e) {
+                showToast('保存失败', 'error');
+            }
+        };
+
+        // 删除示例
+        window.deleteExample = async (id) => {
+            if (!confirm('确定删除这个示例吗？')) return;
+            try {
+                await fetch('/api/admin/examples/' + id, { method: 'DELETE' });
+                document.getElementById('example-' + id)?.remove();
+                showToast('删除成功！');
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        };
+
+        // 添加示例
+        document.getElementById('addExampleBtn').addEventListener('click', async () => {
+            try {
+                const res = await fetch('/api/admin/examples', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: '新示例内容', author: '匿名', position: '', is_featured: 'true' })
+                });
+                showToast('添加成功！');
+                loadExamples();
+            } catch (e) {
+                showToast('添加失败', 'error');
+            }
+        });
+
+        // 加载资料
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/admin/profile');
+                const profile = await res.json();
+                const fields = [
+                    { key: 'name', label: '姓名' },
+                    { key: 'title', label: '职位/头衔' },
+                    { key: 'hero_title', label: 'Hero大标题' },
+                    { key: 'hero_subtitle', label: 'Hero副标题' },
+                    { key: 'bio', label: '个人简介' },
+                    { key: 'github', label: 'GitHub链接' },
+                    { key: 'website', label: '个人网站' },
+                    { key: 'email', label: '邮箱' }
+                ];
+                let html = '<form id="profileEditForm" class="card">';
+                fields.forEach(field => {
+                    const item = profile.find(p => p.key === field.key) || { value: '', is_public: 'true' };
+                    const isTextarea = field.key === 'bio' || field.key === 'hero_subtitle';
+                    html += `
+                        <div class="form-group">
+                            <label>${field.label}</label>
+                            ${isTextarea 
+                                ? `<textarea name="${field.key}" rows="3">${item.value || ''}</textarea>`
+                                : `<input type="text" name="${field.key}" value="${item.value || ''}">`
+                            }
+                            <div class="checkbox-group" style="margin-top:8px">
+                                <input type="checkbox" name="${field.key}_public" id="public-${field.key}" ${item.is_public === 'true' ? 'checked' : ''}>
+                                <label for="public-${field.key}">公开显示</label>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '<button type="submit" class="btn-save"><i class="fas fa-save"></i> 保存资料</button></form>';
+                document.getElementById('profileForm').innerHTML = html;
+                
+                document.getElementById('profileEditForm').addEventListener('submit', saveProfile);
+            } catch (e) {
+                document.getElementById('profileForm').innerHTML = '<p>加载失败</p>';
+            }
+        }
+
+        // 保存资料
+        async function saveProfile(e) {
+            e.preventDefault();
+            const form = e.target;
+            const fieldKeys = ['name', 'title', 'hero_title', 'hero_subtitle', 'bio', 'github', 'website', 'email'];
+            const data = {};
+            fieldKeys.forEach(key => {
+                data[key] = {
+                    value: form[key].value,
+                    is_public: form[key + '_public'].checked ? 'true' : 'false'
+                };
+            });
+            try {
+                await fetch('/api/admin/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                showToast('保存成功！');
+            } catch (e) {
+                showToast('保存失败', 'error');
+            }
+        }
+
+        // 加载统计
+        async function loadRatings() {
+            try {
+                const res = await fetch('/api/admin/ratings');
+                const data = await res.json();
+                let html = `<div class="card" style="text-align:center;margin-bottom:20px">
+                    <div style="font-size:3em;color:var(--pink-500)">${data.totalComments}</div>
+                    <div style="color:var(--text-light)">总评论数</div>
+                </div>`;
+                html += '<div class="stats-grid">';
+                data.ratings.forEach(r => {
+                    html += `
+                        <div class="stat-card">
+                            <div class="icon"><i class="${r.icon}"></i></div>
+                            <div class="label">${r.label}</div>
+                            <div class="value">${r.average}</div>
+                            <div style="color:var(--text-light);font-size:0.9em">${r.count} 人评价</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                document.getElementById('ratingsStats').innerHTML = html;
+            } catch (e) {
+                document.getElementById('ratingsStats').innerHTML = '<p>加载失败</p>';
+            }
+        }
+    </script>
+    <style>
+        @keyframes slideOut { to { opacity: 0; transform: translateX(30px); } }
+    </style>
+</body>
+</html>

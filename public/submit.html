@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💕 写评价 - Gimme Real Comments</title>
+    <link rel="stylesheet" href="/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --pink-50: #fdf2f8; --pink-100: #fce7f3; --pink-200: #fbcfe8;
+            --pink-300: #f9a8d4; --pink-400: #f472b6; --pink-500: #ec4899; --pink-600: #db2777;
+            --purple-100: #f3e8ff; --purple-400: #c084fc; --purple-500: #a855f7;
+            --bg: #fffbfe; --card: #ffffff; --text: #581c47; --text-light: #9d7a8f;
+            --shadow: rgba(236, 72, 153, 0.1); --shadow-hover: rgba(236, 72, 153, 0.2);
+            --success: #10b981; --error: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--pink-50) 0%, var(--purple-100) 50%, var(--pink-100) 100%);
+            min-height: 100vh; color: var(--text);
+        }
+        .container { max-width: 700px; margin: 0 auto; padding: 40px 20px; }
+        /* 返回链接 */
+        .back-link {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--pink-500); text-decoration: none; margin-bottom: 30px;
+            font-weight: 500; transition: all 0.3s; animation: fadeIn 0.5s ease-out;
+        }
+        .back-link:hover { transform: translateX(-5px); color: var(--pink-600); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        /* 表单卡片 */
+        .form-card {
+            background: var(--card); border-radius: 30px; padding: 40px;
+            box-shadow: 0 20px 60px var(--shadow); border: 2px solid var(--pink-200);
+            animation: slideUp 0.6s ease-out;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .form-card h1 {
+            text-align: center; font-size: 2em; margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--pink-500) 0%, var(--purple-500) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .form-card .subtitle { text-align: center; color: var(--text-light); margin-bottom: 30px; }
+        /* 隐私提示 */
+        .privacy-badge {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 15px; background: linear-gradient(135deg, var(--pink-100) 0%, var(--purple-100) 100%);
+            border-radius: 15px; margin-bottom: 30px; animation: pulse 3s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--pink-300); } 50% { box-shadow: 0 0 20px 5px var(--pink-200); } }
+        .privacy-badge i { font-size: 1.5em; color: var(--pink-500); }
+        .privacy-badge span { color: var(--text); font-weight: 500; }
+        /* 星级评分 */
+        .rating-section { margin-bottom: 25px; }
+        .rating-label { font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+        .rating-label i { color: var(--pink-400); }
+        .star-rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; }
+        .star-rating input { display: none; }
+        .star-rating label {
+            font-size: 2em; color: var(--pink-200); cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .star-rating label:hover,
+        .star-rating label:hover ~ label,
+        .star-rating input:checked ~ label { color: var(--pink-400); transform: scale(1.1); }
+        .star-rating label:active { transform: scale(0.9); }
+        /* 星星点击动画 */
+        .star-rating label.clicked {
+            animation: starPop 0.4s ease-out;
+        }
+        @keyframes starPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) rotate(15deg); }
+            100% { transform: scale(1.1); }
+        }
+        /* 文本区 */
+        .textarea-section { margin-bottom: 25px; }
+        .textarea-section label { font-weight: 600; display: block; margin-bottom: 10px; }
+        .textarea-section textarea {
+            width: 100%; min-height: 150px; padding: 20px; border: 2px solid var(--pink-200);
+            border-radius: 20px; font-size: 1em; resize: vertical;
+            transition: all 0.3s; font-family: inherit;
+        }
+        .textarea-section textarea:focus {
+            outline: none; border-color: var(--pink-400);
+            box-shadow: 0 0 20px var(--shadow-hover);
+        }
+        .char-count { text-align: right; font-size: 0.85em; color: var(--text-light); margin-top: 8px; }
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%; padding: 18px; background: linear-gradient(135deg, var(--pink-400) 0%, var(--purple-400) 100%);
+            color: white; border: none; border-radius: 50px; font-size: 1.2em; font-weight: bold;
+            cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .submit-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 15px 40px var(--shadow-hover); }
+        .submit-btn:active:not(:disabled) { transform: translateY(0); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .submit-btn .spinner { display: none; animation: spin 1s linear infinite; }
+        .submit-btn.loading .spinner { display: inline-block; }
+        .submit-btn.loading .btn-text { display: none; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        /* 消息提示 */
+        .message {
+            padding: 20px; border-radius: 15px; margin-top: 20px; text-align: center;
+            animation: slideIn 0.4s ease-out; display: none;
+        }
+        .message.show { display: block; }
+        .message.success { background: #d1fae5; color: #065f46; border: 2px solid #6ee7b7; }
+        .message.error { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        /* 成功动画 */
+        .success-animation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 1000; opacity: 0;
+            pointer-events: none; transition: opacity 0.5s;
+        }
+        .success-animation.show { opacity: 1; pointer-events: auto; }
+        .success-animation .big-heart {
+            font-size: 5em; color: var(--pink-500); animation: heartBeat 1s ease-in-out infinite;
+        }
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.2); }
+        }
+        .success-animation h2 { color: var(--pink-600); margin: 20px 0; }
+        .success-animation p { color: var(--text-light); margin-bottom: 30px; }
+        .success-animation a {
+            padding: 15px 30px; background: linear-gradient(135deg, var(--pink-400) 0%, var(--purple-400) 100%);
+            color: white; text-decoration: none; border-radius: 50px; font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> 返回首页</a>
+        
+        <div class="form-card">
+            <h1><i class="fas fa-pen-fancy"></i> 写下你的评价</h1>
+            <p class="subtitle">每一条真实的反馈都很珍贵～</p>
+            
+            <div class="privacy-badge">
+                <i class="fas fa-user-secret"></i>
+                <span>完全匿名 · 无需登录 · 放心吐槽</span>
+            </div>
+            
+            <form id="reviewForm">
+                <!-- 星级评分 -->
+                <div class="rating-section">
+                    <div class="rating-label"><i class="fas fa-briefcase"></i> 专业能力</div>
+                    <div class="star-rating" data-name="rating_professional">
+                        <input type="radio" name="rating_professional" value="5" id="pro5"><label for="pro5"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_professional" value="4" id="pro4"><label for="pro4"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_professional" value="3" id="pro3" checked><label for="pro3"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_professional" value="2" id="pro2"><label for="pro2"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_professional" value="1" id="pro1"><label for="pro1"><i class="fas fa-star"></i></label>
+                    </div>
+                </div>
+                <div class="rating-section">
+                    <div class="rating-label"><i class="fas fa-comments"></i> 沟通交流</div>
+                    <div class="star-rating" data-name="rating_communication">
+                        <input type="radio" name="rating_communication" value="5" id="com5"><label for="com5"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_communication" value="4" id="com4"><label for="com4"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_communication" value="3" id="com3" checked><label for="com3"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_communication" value="2" id="com2"><label for="com2"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_communication" value="1" id="com1"><label for="com1"><i class="fas fa-star"></i></label>
+                    </div>
+                </div>
+                <div class="rating-section">
+                    <div class="rating-label"><i class="fas fa-shield-alt"></i> 可靠程度</div>
+                    <div class="star-rating" data-name="rating_reliability">
+                        <input type="radio" name="rating_reliability" value="5" id="rel5"><label for="rel5"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_reliability" value="4" id="rel4"><label for="rel4"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_reliability" value="3" id="rel3" checked><label for="rel3"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_reliability" value="2" id="rel2"><label for="rel2"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_reliability" value="1" id="rel1"><label for="rel1"><i class="fas fa-star"></i></label>
+                    </div>
+                </div>
+                <div class="rating-section">
+                    <div class="rating-label"><i class="fas fa-lightbulb"></i> 创意想法</div>
+                    <div class="star-rating" data-name="rating_creativity">
+                        <input type="radio" name="rating_creativity" value="5" id="cre5"><label for="cre5"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_creativity" value="4" id="cre4"><label for="cre4"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_creativity" value="3" id="cre3" checked><label for="cre3"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_creativity" value="2" id="cre2"><label for="cre2"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_creativity" value="1" id="cre1"><label for="cre1"><i class="fas fa-star"></i></label>
+                    </div>
+                </div>
+                <div class="rating-section">
+                    <div class="rating-label"><i class="fas fa-heart"></i> 总体评价</div>
+                    <div class="star-rating" data-name="rating_overall">
+                        <input type="radio" name="rating_overall" value="5" id="ove5"><label for="ove5"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_overall" value="4" id="ove4"><label for="ove4"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_overall" value="3" id="ove3" checked><label for="ove3"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_overall" value="2" id="ove2"><label for="ove2"><i class="fas fa-star"></i></label>
+                        <input type="radio" name="rating_overall" value="1" id="ove1"><label for="ove1"><i class="fas fa-star"></i></label>
+                    </div>
+                </div>
+                
+                <div class="textarea-section">
+                    <label><i class="fas fa-pencil-alt"></i> 详细评价</label>
+                    <textarea name="content" id="content" placeholder="说说你对我的真实看法吧～好的坏的都可以，我都想听！(至少10个字)" required minlength="10"></textarea>
+                    <div class="char-count"><span id="charCount">0</span> 字</div>
+                </div>
+                
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <i class="fas fa-spinner spinner"></i>
+                    <span class="btn-text"><i class="fas fa-paper-plane"></i> 匿名提交</span>
+                </button>
+                
+                <div class="message" id="message"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 成功动画 -->
+    <div class="success-animation" id="successAnimation">
+        <div class="big-heart"><i class="fas fa-heart"></i></div>
+        <h2>感谢你的评价！💕</h2>
+        <p>你的真实反馈对我很重要～</p>
+        <a href="/">返回首页</a>
+    </div>
+
+    <script>
+        const form = document.getElementById('reviewForm');
+        const content = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        const submitBtn = document.getElementById('submitBtn');
+        const message = document.getElementById('message');
+        const successAnimation = document.getElementById('successAnimation');
+
+        // 字数统计
+        content.addEventListener('input', () => {
+            charCount.textContent = content.value.length;
+            charCount.style.color = content.value.length < 10 ? 'var(--error)' : 'var(--text-light)';
+        });
+
+        // 星星点击动画
+        document.querySelectorAll('.star-rating label').forEach(label => {
+            label.addEventListener('click', function() {
+                this.classList.add('clicked');
+                setTimeout(() => this.classList.remove('clicked'), 400);
+            });
+        });
+
+        // 表单提交
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (content.value.length < 10) {
+                showMessage('评价内容至少10个字哦～', 'error');
+                content.focus();
+                return;
+            }
+
+            submitBtn.classList.add('loading');
+            submitBtn.disabled = true;
+            message.classList.remove('show');
+
+            try {
+                const formData = new FormData(form);
+                const data = Object.fromEntries(formData.entries());
+                
+                const res = await fetch('/api/comments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await res.json();
+                
+                if (res.ok) {
+                    successAnimation.classList.add('show');
+                    form.reset();
+                    charCount.textContent = '0';
+                } else {
+                    showMessage(result.error || '提交失败，请稍后再试～', 'error');
+                }
+            } catch (err) {
+                showMessage('网络错误，请检查连接后重试～', 'error');
+            } finally {
+                submitBtn.classList.remove('loading');
+                submitBtn.disabled = false;
+            }
+        });
+
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = 'message show ' + type;
+            // 自动滚动到消息
+            message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    </script>
+</body>
+</html>
